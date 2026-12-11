@@ -7,6 +7,7 @@
   python run.py settle                予想したレースのうち結果が出たものを精算・検証
   python run.py site                  docs/（GitHub Pages）を作り直す
   python run.py cycle                 settle → predict → site（自動実行用）
+  python run.py holdout               学習〜2022 / 検証2023〜24 / テスト2025〜26 の完全分割バックテスト
 """
 import argparse
 import datetime as dt
@@ -237,6 +238,12 @@ def cmd_settle(a):
     print(json.dumps(perf, ensure_ascii=False, indent=1))
 
 
+def cmd_holdout(a):
+    """学習〜2022 / 検証 2023〜2024 / テスト 2025〜2026 の完全分割バックテスト（out/holdout.json）"""
+    from kpa import holdout
+    holdout.run(_feat())
+
+
 def cmd_site(a):
     from kpa import site
     site.build()
@@ -253,7 +260,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("train")
     p = sub.add_parser("predict"); p.add_argument("--asof", nargs="*"); p.add_argument("--date")
-    sub.add_parser("settle"); sub.add_parser("site")
+    sub.add_parser("settle"); sub.add_parser("site"); sub.add_parser("holdout")
     c = sub.add_parser("cycle"); c.add_argument("--asof", nargs="*", default=None); c.add_argument("--date")
     a = ap.parse_args()
-    {"train": cmd_train, "predict": cmd_predict, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle}[a.cmd](a)
+    {"train": cmd_train, "predict": cmd_predict, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle, "holdout": cmd_holdout}[a.cmd](a)
