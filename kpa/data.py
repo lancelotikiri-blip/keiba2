@@ -100,6 +100,9 @@ def load_history(use_cache=True):
 
 def normalize(h):
     h = h.copy()
+    for c in BASE_COLS + ["sire", "damsire", "agari_h"]:
+        if c not in h.columns:
+            h[c] = np.nan
     h["date"] = pd.to_datetime(h["date"])
     h["year"] = h["date"].dt.year
     h["fin"] = pd.to_numeric(h["finish_pos"], errors="coerce")
