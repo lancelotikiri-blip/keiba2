@@ -1,0 +1,58 @@
+name: keiba-prompt-ai
+
+# 競馬最終（lancelotikiri-blip/keibasaisyuu）が毎日 20:00 JST に出走予定・結果・払戻を更新し、
+# 開催日は 14:25 / 16:55 頃にオッズ履歴を更新する。その少し後に、このリポジトリが予想・精算・サイト更新をする。
+on:
+  schedule:
+    - cron: "40 12 * * *"    # 毎日 21:40 JST: 精算（結果が出たレース）→ 翌日以降の全レースを予想 → サイト更新
+    - cron: "50 5 * * *"     # 毎日 14:50 JST: 当日のオッズ履歴を反映して予想を更新（開催日のみ意味がある）
+    - cron: "30 0 * * 1"     # 毎週月曜 9:30 JST: ウォークフォワード検証と再学習
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "cycle / train / predict / settle / site"
+        default: "cycle"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: keiba-prompt-ai
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TASK: ${{ github.event.inputs.task || (github.event.schedule == '30 0 * * 1' && 'train' || 'cycle') }}
+      KEIBA_SOURCE: ${{ github.workspace }}/source
+    steps:
+      - uses: actions/checkout@v4
+      - name: 競馬最終のデータを取得（公開リポジトリ・読み取りのみ）
+        uses: actions/checkout@v4
+        with:
+          repository: lancelotikiri-blip/keibasaisyuu
+          path: source
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 実行
+        run: |
+          if [ "$TASK" = "train" ]; then
+            python run.py train
+            python run.py cycle
+          elif [ ! -f models/engine.pkl ]; then
+            echo "学習済みモデルがないので先に学習します"; python run.py train; python run.py cycle
+          else
+            python run.py "$TASK"
+          fi
+      - name: 予想・検証結果・サイトをコミット
+        run: |
+          git config user.name "keiba-prompt-ai-bot"
+          git config user.email "keiba-prompt-ai-bot@users.noreply.github.com"
+          git add out docs models
+          git diff --cached --quiet || (git commit -m "update $(TZ=Asia/Tokyo date +%F_%H%M) ($TASK)" && git push)

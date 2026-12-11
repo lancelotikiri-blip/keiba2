@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>競馬予想AI プロンプト準拠版</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0f1512);--ink:light-dark(#18211c,#e7ede9);--mute:light-dark(#5d6b63,#9db0a5);--line:light-dark(#d9e0db,#26332c);--card:light-dark(#fff,#151d18);--turf:light-dark(#0c5a37,#0d4a2e);--turf2:light-dark(#e6f1ea,#16271e);--red:light-dark(#cf2a1f,#ff6a5c)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Zen Kaku Gothic New",sans-serif;margin:0;line-height:1.15}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--turf);color:#fff}.top h1{font-size:clamp(28px,4.4vw,44px);font-weight:900}.top p{color:#cfe6d8;max-width:75ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:900 30px/1.1 "Zen Kaku Gothic New"}.kpi span{font-size:12.5px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;background:var(--card)}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--mute);background:var(--turf2)}
+td.n{text-align:right;white-space:nowrap}.mk{color:var(--red);font-weight:900}.scroll{overflow-x:auto}
+a{color:var(--turf);font-weight:700}.note{font-size:13px;color:var(--mute)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.filters button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px;font:inherit;color:inherit}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>競馬予想AI　プロンプト準拠版</h1>
+<p>競馬最終のデータ（2015年〜）を使い、汎用予想プロンプトの全章（過去10年の傾向、全滅データ、展開シナリオ、10万回シミュレーション、感度分析、期待値、独立監査）を各レースに適用しています。</p>
+</div></header>
+<section class="band"><div class="wrap">
+<h2>モデルの検証結果</h2>
+<div class="kpis" id="kpis"></div>
+<p class="note" id="wfnote"></p>
+<div class="filters" id="filters"></div>
+<div class="scroll"><table id="list"><thead><tr><th>日付</th><th>レース</th><th>段階</th><th>信頼度</th><th>上位3頭（推定勝率）</th><th>結果</th></tr></thead><tbody></tbody></table></div>
+<h2 style="margin-top:28px">精算済みの成績</h2>
+<div class="scroll"><table id="perf"><thead><tr><th>買い方</th><th>レース</th><th>的中レース</th><th>投資</th><th>払戻</th><th>回収率</th><th>最大ドローダウン</th></tr></thead><tbody></tbody></table></div>
+<p class="note">回収率は各買い目を100円ずつ買った場合。期待値がプラスでも利益は保証されません。馬券は娯楽費の範囲で。</p>
+</div></section>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>x==null?'–':(x*100).toFixed(1)+'%';
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  const wf=d.walkforward;
+  if(wf){const o=wf.overall,c=wf.chosen;
+    document.getElementById('kpis').innerHTML=[[o[c].logloss,'採用モデルの対数損失'],[o.p_market.logloss,'市場（オッズ）だけの対数損失'],[pct(o[c].honmei_win),'本命の勝率'],[pct(o[c].honmei_top3),'本命の3着内率'],[o[c].races,'検証レース数']]
+      .map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+    document.getElementById('wfnote').textContent=`ウォークフォワード検証（その年より前のデータだけで学習→その年を予測）。採用 ${c}。能力モデル単独の対数損失は ${o.p_ability.logloss} で市場より劣るため、市場と能力を混ぜたモデルを採用。小さいほど良い指標で、差はわずか。`;}
+  const rs=d.races.sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const dates=[...new Set(rs.map(r=>r.date))];
+  let sel=dates[0];
+  const f=document.getElementById('filters');
+  f.innerHTML=dates.map(x=>`<button data-d="${esc(x)}">${esc(x)}</button>`).join('');
+  const draw=()=>{[...f.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===sel));
+    document.querySelector('#list tbody').innerHTML=rs.filter(r=>r.date===sel).map(r=>`<tr><td>${esc(r.date)}</td><td><a href="race.html#${esc(r.id)}">${esc(r.venue)}${esc(r.no??'')}R ${esc(r.name)}</a><br><span class="note">${esc(r.course)}m</span></td><td>${esc(r.stage)}</td><td>${esc(r.conf)}${r.skip?'<br><span class="note">見送り候補</span>':''}</td><td>${r.top.map(t=>`<span class="mk">${esc(t.mark)}</span>${esc(t.num??'')} ${esc(t.name)} ${pct(t.p)}`).join('<br>')}</td><td>${(r.result||[]).slice(0,3).map(esc).join('<br>')||'–'}</td></tr>`).join('');};
+  f.onclick=e=>{const b=e.target.closest('button');if(b){sel=b.dataset.d;draw()}};draw();
+  const p=d.performance;
+  document.querySelector('#perf tbody').innerHTML=p?Object.entries(p.by_set).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.races}</td><td class="n">${v.hit_races}</td><td class="n">${v.cost}円</td><td class="n">${v.return}円</td><td class="n">${v.roi??'–'}%</td><td class="n">${v.max_drawdown}円</td></tr>`).join(''):'<tr><td colspan="7">まだ精算したレースはありません</td></tr>';
+});
+}
+</script>
+</body>
+</html>

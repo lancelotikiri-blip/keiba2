@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レース分析レポート</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0f1512);--ink:light-dark(#18211c,#e7ede9);--mute:light-dark(#5d6b63,#9db0a5);--line:light-dark(#d9e0db,#26332c);--card:light-dark(#fff,#151d18);--turf:light-dark(#0c5a37,#0d4a2e);--turf2:light-dark(#e6f1ea,#16271e);--red:light-dark(#cf2a1f,#ff6a5c)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.65 "Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+.top{background:var(--turf);color:#fff;padding:14px max(4vw,14px)}.top a{color:#fff}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+h1{font:900 clamp(26px,4vw,40px)/1.15 "Zen Kaku Gothic New",sans-serif}
+h2{font:900 22px/1.2 "Zen Kaku Gothic New",sans-serif;margin-top:34px;padding-top:12px;border-top:3px solid var(--turf)}
+h3{font-size:17px;margin:18px 0 4px}
+table{border-collapse:collapse;display:block;overflow-x:auto;background:var(--card);margin:8px 0}th,td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--turf2);font-size:12.5px;color:var(--mute);text-align:left}
+blockquote{margin:10px 0;padding:8px 14px;border-left:4px solid var(--red);background:var(--card);color:var(--mute)}
+pre{background:var(--card);border:1px solid var(--line);padding:12px;overflow-x:auto;border-radius:8px}
+.copy{border:1.5px solid var(--turf);color:var(--turf);background:transparent;border-radius:8px;padding:6px 12px;min-height:40px;font:inherit;cursor:pointer}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.toc a{font-size:13px;color:var(--turf);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">← レース一覧</a></div>
+<main><div class="toc" id="toc"></div><article id="doc">読み込み中…</article></main>
+<script>
+{
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function render(md){
+  const L=md.split('\n'),out=[];let i=0;
+  while(i<L.length){const l=L[i];
+    if(l.startsWith('```')){const b=[];i++;while(i<L.length&&!L[i].startsWith('```'))b.push(L[i++]);i++;out.push('<pre>'+esc(b.join('\n'))+'</pre>');continue}
+    let m=l.match(/^(#{1,3}) (.*)/);if(m){out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`);i++;continue}
+    if(l.startsWith('|')){const rows=[];while(i<L.length&&L[i].startsWith('|'))rows.push(L[i++]);
+      const cells=r=>r.replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+      const body=rows.slice(2).map(r=>'<tr>'+cells(r).map(c=>`<td>${inl(c)}</td>`).join('')+'</tr>').join('');
+      out.push('<table><thead><tr>'+cells(rows[0]).map(c=>`<th>${inl(c)}</th>`).join('')+'</tr></thead><tbody>'+body+'</tbody></table>');continue}
+    if(l.startsWith('- ')){const it=[];while(i<L.length&&L[i].startsWith('- '))it.push('<li>'+inl(L[i++].slice(2))+'</li>');out.push('<ul>'+it.join('')+'</ul>');continue}
+    if(l.startsWith('> ')){out.push('<blockquote>'+inl(l.slice(2))+'</blockquote>');i++;continue}
+    if(l.trim()==='---'){out.push('<hr>');i++;continue}
+    if(l.trim())out.push('<p>'+inl(l)+'</p>');i++}
+  return out.join('\n')}
+const id=location.hash.slice(1);
+fetch(`races/${encodeURIComponent(id)}.md`,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(md=>{
+  const doc=document.getElementById('doc');
+  doc.innerHTML=render(md);
+  document.title=(doc.querySelector('h1')?.textContent||'レース')+' 分析レポート';
+  const hs=[...doc.querySelectorAll('h2')];hs.forEach((h,i)=>h.id='s'+i);
+  document.getElementById('toc').innerHTML=hs.map((h,i)=>`<a href="#${id}" data-s="s${i}">${h.textContent.slice(0,14)}</a>`).join('');
+  document.getElementById('toc').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();document.getElementById(a.dataset.s).scrollIntoView()}};
+  const pre=doc.querySelector('pre:last-of-type');
+  if(pre){const b=document.createElement('button');b.className='copy';b.textContent='買い目をコピー';
+    b.onclick=()=>navigator.clipboard.writeText(pre.textContent).then(()=>b.textContent='コピーしました',()=>b.textContent='コピーできませんでした');pre.before(b);}
+}).catch(()=>{document.getElementById('doc').textContent='レポートが見つかりませんでした。'});
+}
+</script>
+</body>
+</html>
