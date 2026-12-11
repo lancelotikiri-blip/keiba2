@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 warnings.filterwarnings("ignore")
-from kpa import data, features, models, trends, scenarios, pipeline, report, betting
+from kpa import data, features, models, trends, scenarios, pipeline, report, betting, scorefit
 from kpa.jsonio import dump
 from kpa.config import OUT_DIR, CACHE_DIR, SITE_DIR, N_SIM, MODEL_DIR
 
@@ -47,18 +47,42 @@ def _effects(df):
 
 def cmd_train(a):
     df = _feat(refresh=True)
-    print("ウォークフォワード検証 …", flush=True)
+    print("ウォークフォワード検証（能力モデル） …", flush=True)
     o, res = models.walkforward(df)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     dump(res, OUT_DIR / "walkforward.json", indent=1)
     models.train_production(df, res)
     (MODEL_DIR / "effects.pkl").unlink(missing_ok=True)
     E = _effects(df)
-    from kpa import weights
-    w = weights.validate(df, E, n_races=700)
-    print("配点:", w["adopted"], w["reason"])
     print(json.dumps({m: {k: v[k] for k in ("logloss", "honmei_win", "honmei_top3")} for m, v in res["overall"].items()}, ensure_ascii=False))
-    print("採用:", res["chosen"])
+    train_score(df, E, o)
+
+
+def train_score(df, E, ability_oof):
+    """18章: 配点をデータで決め、市場・能力モデルと段階ごとに混ぜる。結果を次回の予想に使う"""
+    from kpa import scorefit
+    print("ウォークフォワード検証（採点モデル） …", flush=True)
+    so, sres, d = scorefit.walkforward(df, E)
+    prev_p = OUT_DIR / "score_walkforward.json"
+    prev = json.loads(prev_p.read_text(encoding="utf-8")) if prev_p.exists() else None
+    sm_an = scorefit.ScoreModel().fit(d[d["year"] < 2023])
+    sres["analysis"] = scorefit.analyze(d, sm_an)
+    m = so.merge(ability_oof[["race_id", "um", "p_ability"]], on=["race_id", "um"], how="left").dropna(subset=["p_ability"])
+    blend = scorefit.Blend().fit(m)
+    sm, _ = scorefit.train_and_save(df, E)
+    pickle.dump(blend, open(MODEL_DIR / "blend.pkl", "wb"))
+    sres["segment_points"] = {s: sm.points(s) for s in sm.alpha}
+    sres["segment_races"] = sm.seg_n
+    sres["feature_weights"] = sm.feature_weights()
+    sres["blend"] = {"weights": blend.weights(), "check": blend.check}
+    tr = OUT_DIR / "category_tracking.csv"
+    if tr.exists():
+        t = pd.read_csv(tr)
+        sres["live"] = {c: f"上位3頭のうち平均 {g.mean():.2f}頭が3着内（{len(g)}レース）" for c, g in t.groupby("項目")["的中頭数"]}
+    dump(sres, OUT_DIR / "score_walkforward.json", indent=1)
+    (OUT_DIR / "score_analysis.md").write_text(scorefit.report_md(sres, prev), encoding="utf-8")
+    print("配点（全体）:", sm.points("全体"))
+    print("混合の判定:", blend.decision)
 
 
 def odds_map_for(race_id, field):
@@ -91,6 +115,11 @@ def odds_moves(race_id):
             "moves": mv.round(3).reset_index().to_dict("records")}
 
 
+def _blend():
+    p = MODEL_DIR / "blend.pkl"
+    return pickle.load(open(p, "rb")) if p.exists() else None
+
+
 def predict_races(df, race_ids, hide_results=False, now=None):
     eng = models.load_engine()
     wf = json.load(open(OUT_DIR / "walkforward.json", encoding="utf-8")) if (OUT_DIR / "walkforward.json").exists() else None
@@ -107,7 +136,17 @@ def predict_races(df, race_ids, hide_results=False, now=None):
             field["fin"] = np.nan
         race = field.iloc[0].to_dict()
         pred = eng.predict(field)
-        res = pipeline.run_race(field, race, hb[hb["race_id"] != str(rid)], E, pred, odds_map_for(rid, field), odds_moves(rid), now=now)
+        sm, blend = scorefit.load(), _blend()
+        fd = None
+        if sm is not None:
+            fd = scorefit.prepare(field, E)
+            tot, _ = sm.total(fd, True)
+            pred["p_score"] = models.race_softmax(getattr(sm, "temp", 1.0) * tot, fd["race_id"].to_numpy())
+            if blend is not None:
+                pf, label = blend.predict(fd, pred["p_ability"].to_numpy(), pred["p_score"].to_numpy())
+                pred["p_final"] = pf; pred.attrs["label"] = label
+        res = pipeline.run_race(field, race, hb[hb["race_id"] != str(rid)], E, pred, odds_map_for(rid, field), odds_moves(rid), now=now,
+                                score=(sm, fd))
         if hide_results:
             res["actual_hidden"] = actual.dropna().sort_values("fin").head(5)["name"].tolist()
         dump(res, outdir / f"{rid}.json")
@@ -139,7 +178,7 @@ def cmd_settle(a):
     """結果が出たレースの的中・回収・確率の当たり具合を記録"""
     pay = data.load_payouts()
     hist = data.load_history(use_cache=False)
-    rows = []
+    rows, tracking_rows = [], []
     for f in sorted((OUT_DIR / "races").glob("*.json")):
         res = json.load(open(f, encoding="utf-8"))
         rid = res["race"]["race_id"]
@@ -170,10 +209,19 @@ def cmd_settle(a):
                     ret += p; hit += 1
             rec[f"{k}_cost"] = cost; rec[f"{k}_return"] = ret; rec[f"{k}_hit"] = hit
         rows.append(rec)
+        top3 = {n for n, v in fin.items() if pd.notna(v) and v <= 3}
+        trk = []
+        cats = list(res["horses"][0].get("得点内訳", {}).keys()) + ["総合点", "最終確率"]
+        for c in cats:
+            key = (lambda h: h["得点内訳"][c]) if c not in ("総合点", "最終確率") else (lambda h: h["総合点"] if c == "総合点" else h["勝率"])
+            best = [h["馬名"] for h in sorted(res["horses"], key=key, reverse=True)[:3]]
+            trk.append({"race_id": rid, "date": res["race"]["date"][:10], "項目": c, "的中頭数": len(set(best) & top3)})
+        tracking_rows.extend(trk)
         res["result"] = {"着順": sorted(fin, key=lambda n: fin[n] if pd.notna(fin[n]) else 99)[:5], "払戻": {f"{k[0]} {k[1]}": v for k, v in pm.items()}}
         dump(res, f)
     if not rows:
         print("精算できるレースはまだありません"); return
+    pd.DataFrame(tracking_rows).to_csv(OUT_DIR / "category_tracking.csv", index=False)
     led = pd.DataFrame(rows)
     led.to_csv(OUT_DIR / "ledger.csv", index=False)
     perf = {"races": len(led), "honmei_win": float((led["honmei_fin"] == 1).mean()), "honmei_top3": float((led["honmei_fin"] <= 3).mean()),

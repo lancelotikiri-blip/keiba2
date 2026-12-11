@@ -11,6 +11,7 @@ import glob
 import numpy as np
 import pandas as pd
 from .config import SOURCE_DIR, CACHE_DIR, VENUES
+PEDIGREE_FROM = 2025
 
 BASE_COLS = ["race_id", "date", "venue", "surface", "distance", "course_ring", "course_dir", "going", "weather",
              "grade", "race_name", "field_size", "horse_key", "name", "um", "wk", "sex", "age", "wt_carried",
@@ -92,6 +93,10 @@ def load_history(use_cache=True):
     ped = _read("ledger/horse_pedigree.csv")
     if len(ped):
         h = h.merge(ped[["horse_key", "sire", "damsire"]].drop_duplicates("horse_key"), on="horse_key", how="left")
+        # 血統は『その後も走り続けた馬』から順に取得されているため、取得済みかどうか自体が未来の情報になる。
+        # 全馬の血統がそろう 2025年以降のレースだけで使う（それ以前は欠損扱い）
+        early = pd.to_datetime(h["date"]).dt.year < PEDIGREE_FROM
+        h.loc[early, ["sire", "damsire"]] = np.nan
     h = normalize(h)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     h.to_pickle(cache)

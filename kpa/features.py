@@ -13,7 +13,7 @@ ABILITY_FEATURES = [  # 能力モデル（オッズ・人気を使わない）
     "agari_rank5", "agari_rel5", "style_c1", "style_c4", "gain_mean5", "n_runs", "rest", "runs_180",
     "cls", "cls_diff_prev", "cls_max_top3", "dist", "dist_diff_prev", "apt_surface", "apt_dist", "apt_venue",
     "apt_short", "apt_slope", "apt_dir", "apt_heavy", "course_n", "course_top3", "jockey_top3", "jockey_win",
-    "jockey_course_top3", "trainer_top3", "trainer_win", "sire_surf_top3", "sire_dist_top3", "wk_rel", "um",
+    "jockey_course_top3", "trainer_top3", "trainer_win", "wk_rel", "um",
     "field_size", "wt_carried", "wt_diff", "age", "sex_f", "sex_g", "body_weight", "bw_change", "is_jump",
     "going_heavy", "short_course", "handicap", "rebound", "trouble_prev", "first_time_surface", "jockey_change",
 ]

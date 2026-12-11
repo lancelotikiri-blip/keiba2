@@ -25,11 +25,11 @@ def stage_of(field, race, now=None):
     return 4, "第4段階：レース当日"
 
 
-def horse_notes(h, sc, z, scen, sens):
+def horse_notes(h, sc, z, scen, sens, pts=None):
     """6章: 長所・短所・好走条件・凡走条件"""
-    cats = sc.drop(columns=["総合点"])
-    w = pd.Series(SCORE_WEIGHTS)
-    rel = (cats / w).astype(float)
+    w = pd.Series(pts or SCORE_WEIGHTS)
+    cats = sc.drop(labels=["総合点"])[w.index]
+    rel = (cats / w.replace(0, np.nan)).astype(float).fillna(0.5)
     good = [k for k in rel.sort_values(ascending=False).index[:3] if rel[k] >= 0.6 and k != "調教・仕上がり"]
     bad = [k for k in rel.sort_values().index[:3] if rel[k] <= 0.4 and k != "調教・仕上がり"]
     up = [k for k, t in sens["table"].items() if k != "基準" and t[h["name"]]["順位"] < sens["table"]["基準"][h["name"]]["順位"] - 1]
@@ -87,13 +87,19 @@ def audit(res):
     return [{"項目": x, "結果": y, "問題なし": ok} for x, y, ok in a]
 
 
-def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, now=None, budget=None, n_sim=N_SIM):
+def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, now=None, budget=None, n_sim=N_SIM, score=None):
     field = field.reset_index(drop=True).copy()
     names = field["name"].tolist()
     p_market = field["mkt"].to_numpy() if field["mkt"].notna().all() else None
     p_ab = engine_pred["p_ability"].to_numpy()
-    p_use = engine_pred["p_stack"].to_numpy() if engine_pred["p_stack"].notna().all() else p_ab
+    if "p_final" in engine_pred and engine_pred["p_final"].notna().all():
+        p_use = engine_pred["p_final"].to_numpy(); prob_label = engine_pred.attrs.get("label", "混合")
+    elif engine_pred["p_stack"].notna().all():
+        p_use = engine_pred["p_stack"].to_numpy(); prob_label = "市場＋能力のスタッキング"
+    else:
+        p_use = p_ab; prob_label = "能力モデル（オッズ未発表）"
     p_use = p_use / p_use.sum()
+    p_score = engine_pred["p_score"].to_numpy() if "p_score" in engine_pred else None
     stg, stg_label = stage_of(field, race, now)
     # 6・7章
     fb = trends.add_bins(field)
@@ -110,8 +116,18 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
             d = {x["name"]: x["p1"] for x in v["top5"]}
             scen_eff += np.array([d.get(n, 0) for n in names]) * v["share"]
     sens = scenarios.sensitivity(p_use, p_ab, field, race, E, tr["penalty"], n=min(30000, n_sim))
-    # 18章
-    sc, held = scoring.parts(field, race, scen_eff, tr["penalty"])
+    # 18章（データで決めた区分別の配点。なければ初期配点）
+    sm, fd = score if score else (None, None)
+    if sm is not None and fd is not None:
+        from .scorefit import score_points_table, NO_DATA
+        sc, pts, seg_used = score_points_table(sm, fd.reset_index(drop=True))
+        zp = pd.Series([tr["penalty"].get(n, {}).get("penalty", 0) for n in names])
+        sc["過去統計への適合度"] = ((1 - zp.rank(pct=True)) * 4.0).round(1) if zp.nunique() > 1 else 2.0
+        sc["総合点"] = sc.drop(columns=["総合点"]).sum(axis=1).round(1)
+        held = list(NO_DATA)
+    else:
+        sc, held = scoring.parts(field, race, scen_eff, tr["penalty"])
+        pts, seg_used = dict(SCORE_WEIGHTS), "初期配点"
     # 23章
     r = summ.copy()
     r["odds"] = field["odds"].to_numpy(); r["p_ability"] = p_ab; r["p_market"] = p_market if p_market is not None else np.nan
@@ -128,7 +144,7 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
                        "騎手": h["jockey"], "斤量": h["wt_carried"], "性齢": f"{str(h['sex'])[:1]}{'' if pd.isna(h['age']) else int(h['age'])}",
                        "脚質": scenarios.style_of(h["style_c1"], h["style_c4"]), "父": h.get("sire"),
                        "総合点": float(sc.loc[i, "総合点"]), "能力評価": float(sc.loc[i, "基礎能力・対戦相手の質"]), "コース適性": float(sc.loc[i, "コース適性"]),
-                       "調教評価": "評価保留", "展開評価": float(sc.loc[i, "展開適性・位置取り"]),
+                       "調教評価": "評価保留", "展開評価": float(sc.loc[i, "展開適性・位置取り"]), "採点モデル勝率": None if p_score is None else round(float(p_score[i]), 4),
                        "勝率": round(float(rr["p1"]), 4), "連対率": round(float(rr["p2"]), 4), "複勝率": round(float(rr["p3"]), 4),
                        "5着内率": round(float(rr["p5"]), 4), "平均着順": round(float(rr["mean_rank"]), 2), "最頻着順": int(rr["mode_rank"]),
                        "着順分布": rr["dist"], "適正単勝オッズ": round(1 / rr["p1"], 1) if rr["p1"] > 0 else None,
@@ -136,8 +152,8 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
                        "期待値": None if pd.isna(rr["ev"]) else round(float(rr["ev"]), 2), "能力モデル勝率": round(float(p_ab[i]), 4),
                        "市場勝率": None if p_market is None else round(float(p_market[i]), 4), "分類": cls[h["name"]],
                        "信頼度": "高" if sens["top3_stability"][h["name"]] >= 0.8 else "中" if sens["top3_stability"][h["name"]] >= 0.4 else "低",
-                       "得点内訳": {k: float(sc.loc[i, k]) for k in SCORE_WEIGHTS}, "着順": None if pd.isna(h["fin"]) else int(h["fin"])})
-    detail = {h["name"]: horse_notes(h, sc.loc[i], tr["penalty"], per, sens) for i, h in field.iterrows()}
+                       "得点内訳": {k: float(sc.loc[i, k]) for k in pts}, "着順": None if pd.isna(h["fin"]) else int(h["fin"])})
+    detail = {h["name"]: horse_notes(h, sc.loc[i], tr["penalty"], per, sens, pts) for i, h in field.iterrows()}
     hs = pd.DataFrame(horses)
     def top5(col, asc=False):
         return hs.sort_values(col, ascending=asc).head(5)[["馬名", col]].to_dict("records")
@@ -168,14 +184,14 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
                       "overlay": {c: {"名前": scenarios.OVERLAYS[c], "確率": round(v, 3)} for c, v in sp["overlay_p"].items()},
                       "前に行く馬の数": sp["n_front"], "シナリオ別上位5頭": per, "位置取り": {**pmap, "馬名": names}},
         "simulation": {"回数": int(order.shape[0]), "乱数シード": SEED, "check": chk,
-                       "モデル": "勝率＝市場＋能力のスタッキング（なければ能力モデル）。Plackett-Luce に共通のペース・馬場・枠の偏りを加えて着順を生成",
+                       "モデル": f"勝率＝{prob_label}。Plackett-Luce に共通のペース・馬場・枠の偏りを加えて着順を生成",
                        "前提": "各馬の勝率はモデル値に合わせて補正。2着以下は温度0.8で選ぶ（過去の3着内率に合わせた値）。ペース・脚質・枠の効果は2016年以降の確定レースから推定"},
         "sensitivity": sens, "bets": sets, "combos": combos,
         "prediction": {"着順": order_pred, "次点": tri[1]["馬名"] if len(tri) > 1 else None, "最有力3連単": tri[0] if tri else None},
         "confidence": {"レベル": conf, "根拠": f"◎の推定勝率 {conf_val:.0%}、2番手との差 {gap:.0%}。採用モデルの精度は市場とほぼ同等"},
         "skip": no_edge,
         "odds_history": odds_hist or {},
-        "score_held": held,
+        "score_held": held, "score_points": pts, "score_segment": seg_used, "prob_model": prob_label,
     }
     res["audit"] = audit(res)
     return res
