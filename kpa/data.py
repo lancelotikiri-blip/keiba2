@@ -144,6 +144,16 @@ def load_upcoming():
         t["um"] = pd.to_numeric(t["combo"], errors="coerce")
         p = p.merge(t[["race_id", "um", "odds_live"]], on=["race_id", "um"], how="left")
         p["odds"] = p["odds_live"].fillna(p["odds"])
+    import os
+    if os.environ.get("LIVE_ODDS") == "1":         # 当日朝のタスク：今日のレースだけ最新の単勝オッズを取りに行く
+        from . import live_odds
+        today = pd.Timestamp.now(tz="Asia/Tokyo").strftime("%Y-%m-%d")
+        ids = sorted(p.loc[p["date"].astype(str).str[:10] == today, "race_id"].unique())
+        lv = live_odds.fetch(ids) if ids else pd.DataFrame()
+        if len(lv):
+            p = p.merge(lv, on=["race_id", "um"], how="left")
+            p["odds"] = p["odds_live"].fillna(p["odds"])
+            p["popularity"] = p["pop_live"].fillna(p["popularity"])
     return normalize(p[[c for c in BASE_COLS + ["sire", "damsire"] if c in p.columns]])
 
 

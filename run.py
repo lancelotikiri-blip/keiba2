@@ -170,7 +170,9 @@ def cmd_predict(a):
     df = _feat(upcoming=up)
     ids = sorted(up["race_id"].unique())
     if a.date:
-        ids = [r for r in ids if str(up.loc[up["race_id"] == r, "date"].iloc[0])[:10] == a.date]
+        want = {"today": dt.datetime.now(JST).strftime("%Y-%m-%d"),
+                "tomorrow": (dt.datetime.now(JST) + dt.timedelta(days=1)).strftime("%Y-%m-%d")}.get(a.date, a.date)
+        ids = [r for r in ids if str(up.loc[up["race_id"] == r, "date"].iloc[0])[:10] == want]
     print(f"予想: {len(ids)}レース")
     predict_races(df, ids)
 
@@ -238,6 +240,15 @@ def cmd_settle(a):
     print(json.dumps(perf, ensure_ascii=False, indent=1))
 
 
+def cmd_race_filter(a):
+    """レースを絞ったときの検証（条件は2023〜24で選び、2025〜26で確かめる）。先に holdout を実行しておく"""
+    from kpa import holdout, race_filter
+    ev, _ = holdout.build_predictions(_feat())
+    ev.to_pickle(CACHE_DIR / "holdout_ev.pkl")
+    holdout.bet_eval(ev, data.load_payouts(), "p_final").to_pickle(CACHE_DIR / "holdout_bets_final.pkl")
+    race_filter.run()
+
+
 def cmd_holdout(a):
     """学習〜2022 / 検証 2023〜2024 / テスト 2025〜2026 の完全分割バックテスト（out/holdout.json）"""
     from kpa import holdout
@@ -260,7 +271,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("train")
     p = sub.add_parser("predict"); p.add_argument("--asof", nargs="*"); p.add_argument("--date")
-    sub.add_parser("settle"); sub.add_parser("site"); sub.add_parser("holdout")
+    sub.add_parser("settle"); sub.add_parser("site"); sub.add_parser("holdout"); sub.add_parser("race_filter")
     c = sub.add_parser("cycle"); c.add_argument("--asof", nargs="*", default=None); c.add_argument("--date")
     a = ap.parse_args()
-    {"train": cmd_train, "predict": cmd_predict, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle, "holdout": cmd_holdout}[a.cmd](a)
+    {"train": cmd_train, "predict": cmd_predict, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle, "holdout": cmd_holdout, "race_filter": cmd_race_filter}[a.cmd](a)

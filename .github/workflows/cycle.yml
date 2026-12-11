@@ -1,17 +1,22 @@
 name: keiba-prompt-ai
 
-# 競馬最終（lancelotikiri-blip/keibasaisyuu）が毎日 20:00 JST に出走予定・結果・払戻を更新し、
-# 開催日は 14:25 / 16:55 頃にオッズ履歴を更新する。その少し後に、このリポジトリが予想・精算・サイト更新をする。
+# データは競馬最終（lancelotikiri-blip/keibasaisyuu）を読むだけ。競馬最終は毎日 20:00 JST に出走予定・結果・払戻を更新する。
+# 4つのタスク（時刻は日本時間）
+#   前日夜   21:40 毎日     精算 → 翌日の全レースを予想 → サイト更新
+#   当日朝    8:40 毎日     netkeiba から最新の単勝オッズを取り、今日のレースを予想し直す（開催がなければ何もしない）
+#   レース後 21:00 毎日     結果が出たレースを精算・検証（項目別の当たり具合も記録）
+#   週次      9:30 毎週月曜 ウォークフォワード検証・再学習・配点の当てはめ直し・混合の判定
 on:
   schedule:
-    - cron: "40 12 * * *"    # 毎日 21:40 JST: 精算（結果が出たレース）→ 翌日以降の全レースを予想 → サイト更新
-    - cron: "50 5 * * *"     # 毎日 14:50 JST: 当日のオッズ履歴を反映して予想を更新（開催日のみ意味がある）
-    - cron: "30 0 * * 1"     # 毎週月曜 9:30 JST: ウォークフォワード検証と再学習
+    - cron: "40 12 * * *"    # 前日夜
+    - cron: "40 23 * * *"    # 当日朝（UTC では前日 23:40）
+    - cron: "0 12 * * *"     # レース後
+    - cron: "30 0 * * 1"     # 週次
   workflow_dispatch:
     inputs:
       task:
-        description: "cycle / train / predict / settle / site"
-        default: "cycle"
+        description: "yoru(前日夜) / asa(当日朝) / ato(レース後) / weekly(週次) / holdout / race_filter"
+        default: "yoru"
 
 permissions:
   contents: write
@@ -23,10 +28,16 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
-      TASK: ${{ github.event.inputs.task || (github.event.schedule == '30 0 * * 1' && 'train' || 'cycle') }}
+      TASK: >-
+        ${{ github.event.inputs.task ||
+            (github.event.schedule == '40 12 * * *' && 'yoru') ||
+            (github.event.schedule == '40 23 * * *' && 'asa') ||
+            (github.event.schedule == '0 12 * * *' && 'ato') ||
+            (github.event.schedule == '30 0 * * 1' && 'weekly') || 'yoru' }}
       KEIBA_SOURCE: ${{ github.workspace }}/source
+      TZ: Asia/Tokyo
     steps:
       - uses: actions/checkout@v4
       - name: 競馬最終のデータを取得（公開リポジトリ・読み取りのみ）
@@ -40,19 +51,27 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 実行
+      - name: 実行（${{ env.TASK }}）
         run: |
-          if [ "$TASK" = "train" ]; then
-            python run.py train
-            python run.py cycle
-          elif [ ! -f models/engine.pkl ]; then
-            echo "学習済みモデルがないので先に学習します"; python run.py train; python run.py cycle
-          else
-            python run.py "$TASK"
+          set -e
+          if [ ! -f models/engine.pkl ] || [ ! -f models/scoremodel.pkl ]; then
+            echo "学習済みモデルがないので先に学習します"; python run.py train
           fi
+          case "$TASK" in
+            yoru)   python run.py settle || true; python run.py predict --date tomorrow ;;
+            asa)    LIVE_ODDS=1 python run.py predict --date today ;;
+            ato)    python run.py settle ;;
+            weekly) python run.py train; python run.py settle || true ;;
+            holdout) python run.py holdout ;;
+            race_filter) python run.py race_filter ;;
+            *) echo "不明なタスク: $TASK"; exit 1 ;;
+          esac
+          python run.py site
       - name: 予想・検証結果・サイトをコミット
         run: |
           git config user.name "keiba-prompt-ai-bot"
           git config user.email "keiba-prompt-ai-bot@users.noreply.github.com"
           git add out docs models
-          git diff --cached --quiet || (git commit -m "update $(TZ=Asia/Tokyo date +%F_%H%M) ($TASK)" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "update $(date +%F_%H%M) ($TASK)"
+          for i in 1 2 3; do git pull --rebase -q && git push && break || sleep 10; done
