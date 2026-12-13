@@ -1,0 +1,57 @@
+{
+ "races": 36,
+ "honmei_win": 0.2222222222222222,
+ "honmei_top3": 0.5555555555555556,
+ "logloss": 2.2179249030482393,
+ "brier": 0.8715788280555556,
+ "by_set": {
+  "的中率重視": {
+   "races": 36,
+   "hit_races": 20,
+   "cost": 79200,
+   "return": 108720,
+   "roi": 137.3,
+   "max_drawdown": 29110
+  },
+  "期待値重視": {
+   "races": 36,
+   "hit_races": 14,
+   "cost": 28300,
+   "return": 40810,
+   "roi": 144.2,
+   "max_drawdown": 3920
+  },
+  "バランス型": {
+   "races": 36,
+   "hit_races": 16,
+   "cost": 21600,
+   "return": 20910,
+   "roi": 96.8,
+   "max_drawdown": 9170
+  },
+  "高配当狙い型": {
+   "races": 30,
+   "hit_races": 4,
+   "cost": 17600,
+   "return": 14570,
+   "roi": 82.8,
+   "max_drawdown": 5280
+  },
+  "少点数型": {
+   "races": 36,
+   "hit_races": 8,
+   "cost": 7200,
+   "return": 14850,
+   "roi": 206.2,
+   "max_drawdown": 2310
+  },
+  "1点に絞る場合": {
+   "races": 36,
+   "hit_races": 15,
+   "cost": 3600,
+   "return": 4800,
+   "roi": 133.3,
+   "max_drawdown": 980
+  }
+ }
+}
