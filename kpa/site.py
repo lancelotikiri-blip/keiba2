@@ -21,7 +21,9 @@ def build():
                       "name": R.get("race_name"), "course": f"{R.get('surface','')}{int(R['distance']) if R.get('distance') else ''}",
                       "stage": r["status"]["段階"], "conf": r["confidence"]["レベル"], "skip": r["skip"],
                       "top": [{"mark": r["marks"].get(h["馬名"], ""), "name": h["馬名"], "p": h["勝率"], "num": h["馬番"]} for h in top],
-                      "result": (r.get("result") or {}).get("着順") or r.get("actual_hidden"), "generated": r["status"]["分析日時"]})
+                      "result": (r.get("result") or {}).get("着順") or r.get("actual_hidden"), "generated": r["status"]["分析日時"],
+                      "post": R.get("post_time"), "live": r.get("live"), "cond": (r.get("day_cond") or {}).get("説明"),
+                      "changed": [{"num": h["馬番"], "name": h["馬名"], "from": h["前の印"], "to": h["今の印"]} for h in ((r.get("update") or {}).get("馬") or []) if h["前の印"] != h["今の印"]] if r.get("live") else []})
         dump(r, SITE_DIR / "races" / f.name)
         md = f.with_suffix(".md")
         if md.exists():

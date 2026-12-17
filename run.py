@@ -4,6 +4,7 @@
   python run.py train                 特徴量を作り、ウォークフォワード検証（19・20章）→ 本番モデルを保存
   python run.py predict               競馬最終の出走予定（pending_entries）の全レースを予想
   python run.py predict --asof 202506050811 ...   過去レースを『結果を伏せて』予想（試験用）
+  python run.py watch --part am|pm    開催中ずっと動かし、各レースの発走5分前にオッズを取り直して予想を更新
   python run.py settle                予想したレースのうち結果が出たものを精算・検証
   python run.py site                  docs/（GitHub Pages）を作り直す
   python run.py cycle                 settle → predict → site（自動実行用）
@@ -19,11 +20,12 @@ import numpy as np
 import pandas as pd
 
 warnings.filterwarnings("ignore")
-from kpa import data, features, models, trends, scenarios, pipeline, report, betting, scorefit
+from kpa import data, features, models, trends, scenarios, pipeline, report, betting, scorefit, daycond
 from kpa.jsonio import dump
 from kpa.config import OUT_DIR, CACHE_DIR, SITE_DIR, N_SIM, MODEL_DIR
 
 JST = dt.timezone(dt.timedelta(hours=9))
+WATCH_SPLIT = (13, 5)             # 監視の午前・午後の境（発走時刻）。1つの処理は6時間までなので2つに分ける
 
 
 def _feat(upcoming=None, refresh=False):
@@ -121,15 +123,46 @@ def _blend():
     return pickle.load(open(p, "rb")) if p.exists() else None
 
 
-def predict_races(df, race_ids, hide_results=False, now=None):
-    eng = models.load_engine()
+def context(df):
+    """レースごとに読み直さなくてよいもの（監視中は使い回す）"""
+    return {"eng": models.load_engine(), "E": _effects(df), "hb": trends.add_bins(df), "sm": scorefit.load(), "blend": _blend()}
+
+
+def _snapshot(field, label):
+    """予想に使った単勝オッズの控え"""
+    if not len(field) or not field["odds"].notna().all():
+        return []
+    return [{"時点": label, "取得": dt.datetime.now(JST), "発表": None, "tan": {str(int(u)): float(o) for u, o in zip(field["um"], field["odds"])}}]
+
+
+def _update_info(prev, res, snaps):
+    """前の予想からの変化（印・勝率・オッズ）"""
+    old = {h["馬名"]: h for h in prev.get("horses", [])}
+    rows = []
+    for h in res["horses"]:
+        o = old.get(h["馬名"])
+        if o:
+            rows.append({"馬番": h["馬番"], "馬名": h["馬名"], "前の印": prev["marks"].get(h["馬名"], ""), "今の印": res["marks"].get(h["馬名"], ""),
+                         "前の勝率": o["勝率"], "今の勝率": h["勝率"], "前のオッズ": o["実際の単勝オッズ"], "今のオッズ": h["実際の単勝オッズ"]})
+    now = {h["馬名"] for h in res["horses"]}
+    key = lambda r: {(t["bet"], t["組番"]) for t in (r["bets"].get("期待値重視") or {}).get("tickets", [])}
+    ja = lambda s: [f"{betting.BET_JA[b]} {c}" for b, c in sorted(s)]
+    return {"前の予想": prev["status"]["分析日時"], "前の段階": prev["status"]["段階"], "馬": rows, "取消": [n for n in old if n not in now],
+            "増えた買い目": ja(key(res) - key(prev)), "消えた買い目": ja(key(prev) - key(res))} if rows else None
+
+
+def predict_races(df, race_ids, hide_results=False, now=None, ctx=None, live=None):
+    """live: {race_id: {odds_map, cond, final, snaps, post, field}}（当日の情報。無くてもよい）"""
+    ctx = ctx or context(df)
+    live = live or {}
+    eng = ctx["eng"]
     wf = json.load(open(OUT_DIR / "walkforward.json", encoding="utf-8")) if (OUT_DIR / "walkforward.json").exists() else None
-    E = _effects(df)
-    hb = trends.add_bins(df)
+    E, hb = ctx["E"], ctx["hb"]
     outdir = OUT_DIR / "races"; outdir.mkdir(parents=True, exist_ok=True)
     done = []
     for rid in race_ids:
-        field = df[df["race_id"] == str(rid)].sort_values("um").copy()
+        lv = live.get(str(rid), {})
+        field = (lv["field"] if "field" in lv else df[df["race_id"] == str(rid)]).sort_values("um").copy()
         if len(field) < 2:
             continue
         actual = field[["name", "fin"]].copy()
@@ -137,7 +170,7 @@ def predict_races(df, race_ids, hide_results=False, now=None):
             field["fin"] = np.nan
         race = field.iloc[0].to_dict()
         pred = eng.predict(field)
-        sm, blend = scorefit.load(), _blend()
+        sm, blend = ctx["sm"], ctx["blend"]
         fd = None
         if sm is not None:
             fd = scorefit.prepare(field, E)
@@ -146,11 +179,22 @@ def predict_races(df, race_ids, hide_results=False, now=None):
             if blend is not None:
                 pf, label = blend.predict(fd, pred["p_ability"].to_numpy(), pred["p_score"].to_numpy())
                 pred["p_final"] = pf; pred.attrs["label"] = label
-        res = pipeline.run_race(field, race, hb[hb["race_id"] != str(rid)], E, pred, odds_map_for(rid, field), odds_moves(rid), now=now,
-                                score=(sm, fd))
+        res = pipeline.run_race(field, race, hb[hb["race_id"] != str(rid)], E, pred, lv.get("odds_map") or odds_map_for(rid, field), odds_moves(rid), now=now,
+                                score=(sm, fd), live=lv)
+        f = outdir / f"{rid}.json"
+        if not hide_results:
+            prev = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+            snaps = lv.get("snaps") or _snapshot(field, res["status"]["段階"].split("：")[-1])
+            res["odds_snapshots"] = ((prev or {}).get("odds_snapshots") or []) + snaps
+            if lv.get("final"):
+                s = snaps[-1]
+                res["live"] = {"オッズ取得": s["取得"].strftime("%H:%M:%S"), "オッズ発表": s["発表"].strftime("%H:%M:%S") if s["発表"] else None,
+                               "発走": lv["post"].strftime("%H:%M"), "発走の何分前": round((lv["post"] - s["取得"]).total_seconds() / 60, 1),
+                               "発表は発走の何分前": round((lv["post"] - s["発表"]).total_seconds() / 60, 1) if s["発表"] else None}
+            res["update"] = _update_info(prev, res, snaps) if prev else None
         if hide_results:
             res["actual_hidden"] = actual.dropna().sort_values("fin").head(5)["name"].tolist()
-        dump(res, outdir / f"{rid}.json")
+        dump(res, f)
         (outdir / f"{rid}.md").write_text(report.md(res, wf), encoding="utf-8")
         done.append(rid)
         top = sorted(res["horses"], key=lambda h: -h["勝率"])[:3]
@@ -173,8 +217,55 @@ def cmd_predict(a):
         want = {"today": dt.datetime.now(JST).strftime("%Y-%m-%d"),
                 "tomorrow": (dt.datetime.now(JST) + dt.timedelta(days=1)).strftime("%Y-%m-%d")}.get(a.date, a.date)
         ids = [r for r in ids if str(up.loc[up["race_id"] == r, "date"].iloc[0])[:10] == want]
+    ids = [r for r in ids if not _keep(r, up)]
     print(f"予想: {len(ids)}レース")
-    predict_races(df, ids)
+    if not ids:
+        return
+    predict_races(df, ids, live=_day_conditions(df, ids))
+
+
+def _keep(rid, up):
+    """発走5分前の予想が済んだレースと、発走30分前を過ぎたレースは作り直さない（朝の処理が遅れて動いても上書きしない）"""
+    f = OUT_DIR / "races" / f"{rid}.json"
+    if f.exists() and json.loads(f.read_text(encoding="utf-8")).get("live"):
+        return True
+    r = up[up["race_id"] == rid].iloc[0]
+    post = pd.to_datetime(f"{str(r['date'])[:10]} {r['post_time']}", errors="coerce")
+    return pd.notna(post) and dt.datetime.now(JST).replace(tzinfo=None) > post - dt.timedelta(minutes=30)
+
+
+def _day_conditions(df, ids):
+    """前日夜・当日朝の予想に付ける条件（クッション値・含水率・風の予報）。当日傾向はまだ無い"""
+    coef, out = daycond.load_coef(), {}
+    d = df[df["race_id"].isin(ids)]
+    baba, today = daycond.fetch_baba(), dt.datetime.now(JST).date()
+    for day, g in d.groupby(d["date"].dt.date):
+        wind = daycond.fetch_wind(sorted(g["venue"].unique()), day)
+        for rid, f in g.groupby("race_id"):
+            out[rid] = {"cond": daycond.make(f, baba if (day - today).days <= 2 else {}, wind, None, coef)}
+            if day != today and out[rid]["cond"]["馬場"]:     # 前日に出す予想では、今日の測定値は『当日の値』ではない
+                out[rid]["cond"]["馬場"] = {**out[rid]["cond"]["馬場"], "クッション値は当日": False, "含水率は当日": False}
+    return out
+
+
+def cmd_watch(a):
+    """開催中ずっと動き、担当する各レースの発走5分前に予想を作り直す"""
+    from kpa import live, site
+    day = dt.datetime.now(JST).date()
+    at = lambda h, m: dt.datetime(day.year, day.month, day.day, h, m, tzinfo=JST)
+    split = at(*WATCH_SPLIT)
+    start, end = (at(0, 0), split) if a.part == "am" else (split, at(23, 59))
+    up = data.load_upcoming()
+    if not len(up) or not (up["date"].dt.date == day).any():
+        print(f"{day} は開催がない（出走予定がない）ため終了します"); return
+    ctx = {}
+
+    def one(df, rid, field, lv):
+        if not ctx:
+            ctx.update(context(df))
+        predict_races(df, [rid], ctx=ctx, live={rid: {**lv, "field": field}})
+
+    live.watch(up, lambda u: _feat(upcoming=u), one, site.build, start, end, day)
 
 
 def cmd_settle(a):
@@ -198,6 +289,13 @@ def cmd_settle(a):
         rec = {"race_id": rid, "date": res["race"]["date"][:10], "race_name": res["race"]["race_name"], "winner": win,
                "honmei": hon, "honmei_fin": fin.get(hon), "logloss": -np.log(max(ph.get(win, 1e-4), 1e-4)),
                "brier": sum((p - (1 if n == win else 0)) ** 2 for n, p in ph.items())}
+        rec["stage"] = res["status"]["段階"].split("：")[0]
+        rec["odds_min_before"] = (res.get("live") or {}).get("発表は発走の何分前")
+        pc = {x["馬名"]: x.get("当日条件込み勝率（参考）") for x in res["horses"]}
+        rec["logloss_cond"] = -np.log(max(pc[win], 1e-4)) if pc.get(win) else np.nan
+        fo = dict(zip(h["name"], h["odds"]))
+        rat = [fo[x["馬名"]] / x["実際の単勝オッズ"] for x in res["horses"] if x["実際の単勝オッズ"] and pd.notna(fo.get(x["馬名"]))]
+        rec["final_odds_gap"] = float(np.median(np.abs(np.log(rat)))) if rat else np.nan
         for k, s in res["bets"].items():
             cost = ret = 0; hit = 0
             for t in s["tickets"]:
@@ -236,6 +334,12 @@ def cmd_settle(a):
             perf["by_set"][k] = {"races": int((led[f"{k}_cost"] > 0).sum()), "hit_races": int((led[f"{k}_hit"] > 0).sum()),
                                  "cost": int(c), "return": int(r), "roi": round(r / c * 100, 1) if c else None,
                                  "max_drawdown": int((eq.cummax() - eq).max()) if len(eq) else 0}
+    c = led[led["logloss_cond"].notna()]
+    if len(c):                                        # 当日の条件を勝率にかけた場合との比較（マイナスなら条件込みの方が良い）
+        x = (c["logloss_cond"] - c["logloss"]).to_numpy()
+        perf["cond_check"] = {"races": len(c), "logloss": float(c["logloss"].mean()), "logloss_cond": float(c["logloss_cond"].mean()),
+                              "diff": float(x.mean()), "diff_se": float(x.std(ddof=1) / np.sqrt(len(x))) if len(x) > 1 else None}
+    perf["odds_gap"] = {s: {"races": int(len(g)), "median_gap": float(np.exp(g["final_odds_gap"].median()) - 1)} for s, g in led.dropna(subset=["final_odds_gap"]).groupby("stage")}
     dump(perf, OUT_DIR / "performance.json", indent=1)
     print(json.dumps(perf, ensure_ascii=False, indent=1))
 
@@ -271,7 +375,8 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("train")
     p = sub.add_parser("predict"); p.add_argument("--asof", nargs="*"); p.add_argument("--date")
+    w = sub.add_parser("watch"); w.add_argument("--part", choices=["am", "pm"], required=True)
     sub.add_parser("settle"); sub.add_parser("site"); sub.add_parser("holdout"); sub.add_parser("race_filter")
     c = sub.add_parser("cycle"); c.add_argument("--asof", nargs="*", default=None); c.add_argument("--date")
     a = ap.parse_args()
-    {"train": cmd_train, "predict": cmd_predict, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle, "holdout": cmd_holdout, "race_filter": cmd_race_filter}[a.cmd](a)
+    {"train": cmd_train, "predict": cmd_predict, "watch": cmd_watch, "settle": cmd_settle, "site": cmd_site, "cycle": cmd_cycle, "holdout": cmd_holdout, "race_filter": cmd_race_filter}[a.cmd](a)

@@ -3,3 +3,5 @@ pandas
 scipy
 scikit-learn
 requests
+beautifulsoup4
+lxml

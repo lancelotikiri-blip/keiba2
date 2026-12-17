@@ -3,8 +3,8 @@
 import datetime as dt
 import numpy as np
 import pandas as pd
-from . import trends, scenarios, scoring, betting
-from .config import SCORE_WEIGHTS, N_SIM, SEED
+from . import trends, scenarios, scoring, betting, daycond
+from .config import SCORE_WEIGHTS, N_SIM, SEED, COND_IN_PROB
 
 JST = dt.timezone(dt.timedelta(hours=9))
 
@@ -74,7 +74,9 @@ def audit(res):
     a.append(("同じ要素を重複評価していないか", "全滅データは同じ原因のグループ（人気・前走・枠など）ごとに1つだけ減点。スコアの各項目は別の列から作る", True))
     a.append(("調教時計に依存しすぎていないか", "調教データは取得できないため使っていない（評価保留）", True))
     a.append(("血統イメージに依存していないか", "血統は配点3点。種牡馬の過去の芝ダ・距離帯成績だけを使い、実績より優先しない", True))
-    a.append(("馬場バイアスの根拠は十分か", "当日の芝・ダートの結果は取得していないため、内外の偏りは過去の平均的な発生率で扱っている（断定しない）", True))
+    n_tr = ((res.get("day_cond") or {}).get("条件", {}).get("傾向") or {}).get("レース数", 0)
+    a.append(("馬場バイアスの根拠は十分か", (f"当日の同じ芝・ダートの結果は{n_tr}レース分。{'3レース未満なので参考程度。' if n_tr < 3 else ''}シナリオの確率を小さく動かすだけで、勝率は動かしていない" if n_tr
+              else "当日の結果がまだ無いため、内外の偏りは過去の平均的な発生率で扱っている（断定しない）"), True))
     a.append(("オッズ分析が後付けになっていないか", "市場ありモデルの混合比は、評価する年より前のデータだけで決めている（ウォークフォワード）", True))
     miss = res["status"]["未取得"]
     a.append(("取得していない情報を使っていないか", "未取得: " + "、".join(miss), True))
@@ -87,7 +89,7 @@ def audit(res):
     return [{"項目": x, "結果": y, "問題なし": ok} for x, y, ok in a]
 
 
-def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, now=None, budget=None, n_sim=N_SIM, score=None):
+def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, now=None, budget=None, n_sim=N_SIM, score=None, live=None):
     field = field.reset_index(drop=True).copy()
     names = field["name"].tolist()
     p_market = field["mkt"].to_numpy() if field["mkt"].notna().all() else None
@@ -99,8 +101,17 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
     else:
         p_use = p_ab; prob_label = "能力モデル（オッズ未発表）"
     p_use = p_use / p_use.sum()
+    live = live or {}
+    cond, coef = live.get("cond"), daycond.load_coef()
+    p_cond, cond_parts = daycond.adjust(field, p_use, cond, coef) if cond and coef else (None, {})
+    if p_cond is not None and COND_IN_PROB:
+        p_use = p_cond; prob_label += "＋当日の条件"
+    if cond and coef:
+        E = dict(E, base_rates=daycond.tilt(E["base_rates"], cond["傾向"], coef))
     p_score = engine_pred["p_score"].to_numpy() if "p_score" in engine_pred else None
     stg, stg_label = stage_of(field, race, now)
+    if live.get("final"):
+        stg, stg_label = 5, "第5段階：発走5分前のオッズで更新（最終）"
     # 6・7章
     fb = trends.add_bins(field)
     tr = trends.analyze(hist_bins, race, fb)
@@ -144,7 +155,8 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
                        "騎手": h["jockey"], "斤量": h["wt_carried"], "性齢": f"{str(h['sex'])[:1]}{'' if pd.isna(h['age']) else int(h['age'])}",
                        "脚質": scenarios.style_of(h["style_c1"], h["style_c4"]), "父": h.get("sire"),
                        "総合点": float(sc.loc[i, "総合点"]), "能力評価": float(sc.loc[i, "基礎能力・対戦相手の質"]), "コース適性": float(sc.loc[i, "コース適性"]),
-                       "調教評価": "評価保留", "展開評価": float(sc.loc[i, "展開適性・位置取り"]), "採点モデル勝率": None if p_score is None else round(float(p_score[i]), 4),
+                       "当日条件込み勝率（参考）": None if p_cond is None else round(float(p_cond[i]), 4),
+                       "当日条件の効き": {g: round(float(v[i]), 3) for g, v in cond_parts.items()}, "調教評価": "評価保留", "展開評価": float(sc.loc[i, "展開適性・位置取り"]), "採点モデル勝率": None if p_score is None else round(float(p_score[i]), 4),
                        "勝率": round(float(rr["p1"]), 4), "連対率": round(float(rr["p2"]), 4), "複勝率": round(float(rr["p3"]), 4),
                        "5着内率": round(float(rr["p5"]), 4), "平均着順": round(float(rr["mean_rank"]), 2), "最頻着順": int(rr["mode_rank"]),
                        "着順分布": rr["dist"], "適正単勝オッズ": round(1 / rr["p1"], 1) if rr["p1"] > 0 else None,
@@ -177,7 +189,7 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
                                             ("馬体重", field["body_weight"].fillna(0).gt(0).all()), ("馬場状態", pd.notna(race.get("going")))) if ok],
                    "未確定": [x for x, ok in (("枠順・馬番", field["wk"].notna().all()), ("単勝オッズ（発売中は変動）", field["odds"].notna().all() and stg < 4),
                                              ("馬体重", field["body_weight"].fillna(0).gt(0).all())) if not ok],
-                   "未取得": ["調教・追い切り", "クッション値・含水率", "風向・風速", "パドック・返し馬", "当日の芝・ダートの傾向", "大口投票", "関係者コメント"]
+                   "未取得": ["調教・追い切り"] + daycond.missing(cond or {}, race.get("surface")) + ["パドック・返し馬", "大口投票", "関係者コメント"]
                    + ([] if odds_map else ["券種別オッズ"])},
         "trends": tr, "horses": horses, "horses_detail": detail, "marks": marks, "rankings": rank,
         "scenarios": {"pace": {c: {"名前": scenarios.PACES[c], "確率": round(v, 3)} for c, v in sp["pace_p"].items()},
@@ -191,6 +203,7 @@ def run_race(field, race, hist_bins, E, engine_pred, odds_map, odds_hist=None, n
         "confidence": {"レベル": conf, "根拠": f"◎の推定勝率 {conf_val:.0%}、2番手との差 {gap:.0%}。採用モデルの精度は市場とほぼ同等"},
         "skip": no_edge,
         "odds_history": odds_hist or {},
+        "day_cond": {"説明": daycond.describe(cond, race.get("surface"), coef), "条件": cond, "勝率に反映": COND_IN_PROB} if cond else None,
         "score_held": held, "score_points": pts, "score_segment": seg_used, "prob_model": prob_label,
     }
     res["audit"] = audit(res)
