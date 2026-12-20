@@ -1,65 +1,65 @@
 {
- "races": 72,
- "honmei_win": 0.3055555555555556,
- "honmei_top3": 0.6111111111111112,
- "logloss": 2.0839873171389542,
- "brier": 0.8375620633333334,
+ "races": 108,
+ "honmei_win": 0.32407407407407407,
+ "honmei_top3": 0.5925925925925926,
+ "logloss": 2.095664456235396,
+ "brier": 0.8247984050925926,
  "by_set": {
   "的中率重視": {
-   "races": 72,
-   "hit_races": 44,
-   "cost": 158400,
-   "return": 160150,
-   "roi": 101.1,
-   "max_drawdown": 45060
+   "races": 108,
+   "hit_races": 64,
+   "cost": 237600,
+   "return": 197990,
+   "roi": 83.3,
+   "max_drawdown": 75450
   },
   "期待値重視": {
-   "races": 72,
-   "hit_races": 19,
-   "cost": 55000,
-   "return": 48480,
-   "roi": 88.1,
-   "max_drawdown": 13410
+   "races": 106,
+   "hit_races": 23,
+   "cost": 80200,
+   "return": 70780,
+   "roi": 88.3,
+   "max_drawdown": 22460
   },
   "バランス型": {
-   "races": 72,
-   "hit_races": 39,
-   "cost": 43200,
-   "return": 32810,
-   "roi": 75.9,
-   "max_drawdown": 18760
+   "races": 108,
+   "hit_races": 55,
+   "cost": 64800,
+   "return": 42810,
+   "roi": 66.1,
+   "max_drawdown": 26550
   },
   "高配当狙い型": {
-   "races": 51,
-   "hit_races": 7,
-   "cost": 26800,
-   "return": 26700,
-   "roi": 99.6,
-   "max_drawdown": 10880
+   "races": 75,
+   "hit_races": 9,
+   "cost": 38400,
+   "return": 36320,
+   "roi": 94.6,
+   "max_drawdown": 15280
   },
   "少点数型": {
-   "races": 72,
-   "hit_races": 15,
-   "cost": 14400,
-   "return": 19000,
-   "roi": 131.9,
-   "max_drawdown": 3800
+   "races": 108,
+   "hit_races": 19,
+   "cost": 21600,
+   "return": 21870,
+   "roi": 101.2,
+   "max_drawdown": 5680
   },
   "1点に絞る場合": {
-   "races": 72,
-   "hit_races": 37,
-   "cost": 7200,
-   "return": 7880,
-   "roi": 109.4,
-   "max_drawdown": 1450
+   "races": 108,
+   "hit_races": 55,
+   "cost": 10800,
+   "return": 10230,
+   "roi": 94.7,
+   "max_drawdown": 2690
   }
  },
  "cond_check": {
-  "races": 36,
-  "logloss": 1.9500497312296687,
-  "logloss_cond": 1.9468665212894902,
-  "diff": -0.0031832099401786587,
-  "diff_se": 0.008258798666267093
+  "races": 72,
+  "logloss": 2.0345342328289733,
+  "logloss_cond": 2.0371735167849763,
+  "diff": 0.0026392839560025363,
+  "diff_se": 0.004761412951506268
  },
  "odds_gap": {
   "第3段階": {
@@ -67,8 +67,8 @@
    "median_gap": 0.8753825085432239
   },
   "第5段階": {
-   "races": 36,
-   "median_gap": 0.40839327831227723
+   "races": 72,
+   "median_gap": 0.43639888938441773
   }
  }
 }
