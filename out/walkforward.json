@@ -25,45 +25,45 @@
     "honmei_top3": 0.5858,
     "top3_cover": 0.4812,
     "roi_honmei": 76.4,
-    "ev_bets": 14267,
-    "roi_ev": 75.8,
+    "ev_bets": 14270,
+    "roi_ev": 75.7,
     "roi_ev_ci95": [
-     65.2,
-     86.6
+     65.5,
+     85.3
     ],
-    "max_drawdown_units": 3747.7
+    "max_drawdown_units": 3749.7
    },
    "p_gbm": {
     "races": 3399,
-    "logloss": 2.1241,
-    "brier": 0.8399,
-    "honmei_win": 0.2721,
-    "honmei_top3": 0.5887,
-    "top3_cover": 0.4848,
-    "roi_honmei": 76.1,
-    "ev_bets": 13715,
-    "roi_ev": 76.9,
+    "logloss": 2.1246,
+    "brier": 0.8396,
+    "honmei_win": 0.2704,
+    "honmei_top3": 0.5881,
+    "top3_cover": 0.483,
+    "roi_honmei": 76.4,
+    "ev_bets": 13473,
+    "roi_ev": 76.7,
     "roi_ev_ci95": [
-     66.6,
-     85.6
+     67.3,
+     85.1
     ],
-    "max_drawdown_units": 3404.4
+    "max_drawdown_units": 3316.3
    },
    "p_ability": {
     "races": 3399,
-    "logloss": 2.1133,
-    "brier": 0.8368,
-    "honmei_win": 0.2798,
-    "honmei_top3": 0.5887,
-    "top3_cover": 0.4864,
-    "roi_honmei": 76.8,
-    "ev_bets": 13902,
-    "roi_ev": 75.0,
+    "logloss": 2.1124,
+    "brier": 0.8364,
+    "honmei_win": 0.2795,
+    "honmei_top3": 0.5905,
+    "top3_cover": 0.4892,
+    "roi_honmei": 76.5,
+    "ev_bets": 13802,
+    "roi_ev": 72.4,
     "roi_ev_ci95": [
-     65.6,
-     83.9
+     63.2,
+     80.4
     ],
-    "max_drawdown_units": 3673.0
+    "max_drawdown_units": 3936.8
    }
   },
   "2020": {
@@ -88,57 +88,57 @@
     "logloss": 2.187,
     "brier": 0.8509,
     "honmei_win": 0.2672,
-    "honmei_top3": 0.5617,
+    "honmei_top3": 0.5614,
     "top3_cover": 0.4649,
     "roi_honmei": 74.9,
-    "ev_bets": 14487,
+    "ev_bets": 14489,
     "roi_ev": 74.1,
     "roi_ev_ci95": [
-     65.8,
-     82.8
+     65.2,
+     82.4
     ],
-    "max_drawdown_units": 3752.1
+    "max_drawdown_units": 3754.1
    },
    "p_gbm": {
     "races": 3402,
-    "logloss": 2.1622,
-    "brier": 0.8459,
-    "honmei_win": 0.2669,
-    "honmei_top3": 0.5658,
-    "top3_cover": 0.4677,
-    "roi_honmei": 75.0,
-    "ev_bets": 13401,
-    "roi_ev": 84.1,
+    "logloss": 2.1606,
+    "brier": 0.8455,
+    "honmei_win": 0.2663,
+    "honmei_top3": 0.5588,
+    "top3_cover": 0.466,
+    "roi_honmei": 74.6,
+    "ev_bets": 13495,
+    "roi_ev": 81.1,
     "roi_ev_ci95": [
-     72.8,
-     95.2
+     71.1,
+     91.6
     ],
-    "max_drawdown_units": 2277.9
+    "max_drawdown_units": 2582.7
    },
    "p_ability": {
     "races": 3402,
-    "logloss": 2.1562,
-    "brier": 0.844,
+    "logloss": 2.1556,
+    "brier": 0.8438,
     "honmei_win": 0.2719,
-    "honmei_top3": 0.5676,
-    "top3_cover": 0.4728,
-    "roi_honmei": 75.6,
-    "ev_bets": 13873,
-    "roi_ev": 78.2,
+    "honmei_top3": 0.5658,
+    "top3_cover": 0.4708,
+    "roi_honmei": 76.1,
+    "ev_bets": 13901,
+    "roi_ev": 80.7,
     "roi_ev_ci95": [
-     69.2,
-     87.3
+     70.6,
+     90.9
     ],
-    "max_drawdown_units": 3030.6
+    "max_drawdown_units": 2753.5
    },
    "p_stack": {
     "races": 3402,
-    "logloss": 1.9907,
-    "brier": 0.8088,
-    "honmei_win": 0.3195,
+    "logloss": 1.9908,
+    "brier": 0.8089,
+    "honmei_win": 0.3192,
     "honmei_top3": 0.6287,
     "top3_cover": 0.5185,
-    "roi_honmei": 78.0,
+    "roi_honmei": 77.9,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -171,56 +171,56 @@
     "brier": 0.8458,
     "honmei_win": 0.2691,
     "honmei_top3": 0.5542,
-    "top3_cover": 0.4729,
+    "top3_cover": 0.473,
     "roi_honmei": 76.4,
-    "ev_bets": 14961,
+    "ev_bets": 14963,
     "roi_ev": 76.3,
     "roi_ev_ci95": [
-     66.6,
-     87.8
+     67.1,
+     87.6
     ],
-    "max_drawdown_units": 3921.6
+    "max_drawdown_units": 3923.6
    },
    "p_gbm": {
     "races": 3452,
-    "logloss": 2.1441,
-    "brier": 0.8411,
-    "honmei_win": 0.268,
-    "honmei_top3": 0.5744,
-    "top3_cover": 0.4784,
-    "roi_honmei": 77.0,
-    "ev_bets": 13940,
-    "roi_ev": 74.1,
+    "logloss": 2.1382,
+    "brier": 0.8396,
+    "honmei_win": 0.2706,
+    "honmei_top3": 0.5721,
+    "top3_cover": 0.48,
+    "roi_honmei": 78.2,
+    "ev_bets": 13825,
+    "roi_ev": 76.2,
     "roi_ev_ci95": [
-     66.1,
-     84.0
+     67.7,
+     86.6
     ],
-    "max_drawdown_units": 3675.5
+    "max_drawdown_units": 3314.3
    },
    "p_ability": {
     "races": 3452,
-    "logloss": 2.1356,
-    "brier": 0.8391,
-    "honmei_win": 0.2743,
-    "honmei_top3": 0.5684,
-    "top3_cover": 0.4803,
-    "roi_honmei": 76.8,
-    "ev_bets": 14463,
-    "roi_ev": 76.2,
+    "logloss": 2.1321,
+    "brier": 0.8382,
+    "honmei_win": 0.2746,
+    "honmei_top3": 0.5692,
+    "top3_cover": 0.4826,
+    "roi_honmei": 76.5,
+    "ev_bets": 14383,
+    "roi_ev": 78.4,
     "roi_ev_ci95": [
-     67.4,
-     85.7
+     67.5,
+     89.7
     ],
-    "max_drawdown_units": 3813.9
+    "max_drawdown_units": 3502.1
    },
    "p_stack": {
     "races": 3452,
-    "logloss": 1.9521,
+    "logloss": 1.9522,
     "brier": 0.7978,
-    "honmei_win": 0.3268,
-    "honmei_top3": 0.6359,
-    "top3_cover": 0.5271,
-    "roi_honmei": 79.2,
+    "honmei_win": 0.3262,
+    "honmei_top3": 0.6353,
+    "top3_cover": 0.5274,
+    "roi_honmei": 78.9,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -258,51 +258,51 @@
     "ev_bets": 15431,
     "roi_ev": 66.3,
     "roi_ev_ci95": [
-     57.9,
-     75.3
+     56.7,
+     74.9
     ],
     "max_drawdown_units": 5298.0
    },
    "p_gbm": {
     "races": 3446,
-    "logloss": 2.09,
-    "brier": 0.8314,
-    "honmei_win": 0.2754,
-    "honmei_top3": 0.5946,
-    "top3_cover": 0.489,
-    "roi_honmei": 73.4,
-    "ev_bets": 14236,
-    "roi_ev": 64.6,
+    "logloss": 2.0879,
+    "brier": 0.8312,
+    "honmei_win": 0.2757,
+    "honmei_top3": 0.6004,
+    "top3_cover": 0.4887,
+    "roi_honmei": 75.1,
+    "ev_bets": 14170,
+    "roi_ev": 67.4,
     "roi_ev_ci95": [
-     55.8,
-     73.5
+     59.5,
+     75.6
     ],
-    "max_drawdown_units": 5070.6
+    "max_drawdown_units": 4657.4
    },
    "p_ability": {
     "races": 3446,
-    "logloss": 2.0865,
-    "brier": 0.8307,
-    "honmei_win": 0.2792,
-    "honmei_top3": 0.594,
-    "top3_cover": 0.4905,
-    "roi_honmei": 73.9,
-    "ev_bets": 14894,
-    "roi_ev": 65.4,
+    "logloss": 2.0848,
+    "brier": 0.8304,
+    "honmei_win": 0.2835,
+    "honmei_top3": 0.5966,
+    "top3_cover": 0.4912,
+    "roi_honmei": 75.5,
+    "ev_bets": 14813,
+    "roi_ev": 66.9,
     "roi_ev_ci95": [
-     57.5,
-     74.6
+     58.1,
+     75.5
     ],
-    "max_drawdown_units": 5246.1
+    "max_drawdown_units": 4995.0
    },
    "p_stack": {
     "races": 3446,
-    "logloss": 1.8936,
+    "logloss": 1.8937,
     "brier": 0.7876,
-    "honmei_win": 0.3424,
-    "honmei_top3": 0.6544,
-    "top3_cover": 0.5286,
-    "roi_honmei": 81.8,
+    "honmei_win": 0.3421,
+    "honmei_top3": 0.6541,
+    "top3_cover": 0.5285,
+    "roi_honmei": 81.7,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -331,60 +331,60 @@
    },
    "p_clogit": {
     "races": 3438,
-    "logloss": 2.1192,
+    "logloss": 2.1191,
     "brier": 0.8369,
     "honmei_win": 0.2708,
     "honmei_top3": 0.5628,
     "top3_cover": 0.475,
     "roi_honmei": 74.7,
-    "ev_bets": 15215,
-    "roi_ev": 76.1,
+    "ev_bets": 15217,
+    "roi_ev": 76.3,
     "roi_ev_ci95": [
-     65.1,
-     86.6
+     66.5,
+     86.8
     ],
-    "max_drawdown_units": 3641.2
+    "max_drawdown_units": 3614.1
    },
    "p_gbm": {
     "races": 3438,
-    "logloss": 2.1035,
-    "brier": 0.8333,
-    "honmei_win": 0.2705,
-    "honmei_top3": 0.5654,
-    "top3_cover": 0.4748,
-    "roi_honmei": 74.5,
-    "ev_bets": 14257,
-    "roi_ev": 73.8,
+    "logloss": 2.103,
+    "brier": 0.833,
+    "honmei_win": 0.274,
+    "honmei_top3": 0.5669,
+    "top3_cover": 0.4776,
+    "roi_honmei": 74.9,
+    "ev_bets": 14274,
+    "roi_ev": 72.9,
     "roi_ev_ci95": [
-     65.9,
-     84.2
+     64.7,
+     80.9
     ],
-    "max_drawdown_units": 3912.0
+    "max_drawdown_units": 4040.1
    },
    "p_ability": {
     "races": 3438,
-    "logloss": 2.096,
-    "brier": 0.8313,
-    "honmei_win": 0.2757,
-    "honmei_top3": 0.5698,
-    "top3_cover": 0.4769,
-    "roi_honmei": 73.8,
-    "ev_bets": 14765,
-    "roi_ev": 71.2,
+    "logloss": 2.0961,
+    "brier": 0.8312,
+    "honmei_win": 0.2725,
+    "honmei_top3": 0.5689,
+    "top3_cover": 0.481,
+    "roi_honmei": 73.2,
+    "ev_bets": 14768,
+    "roi_ev": 69.5,
     "roi_ev_ci95": [
-     61.6,
+     62.7,
      79.0
     ],
-    "max_drawdown_units": 4423.9
+    "max_drawdown_units": 4621.4
    },
    "p_stack": {
     "races": 3438,
     "logloss": 1.9287,
     "brier": 0.7955,
-    "honmei_win": 0.3319,
-    "honmei_top3": 0.6399,
-    "top3_cover": 0.5209,
-    "roi_honmei": 79.8,
+    "honmei_win": 0.3325,
+    "honmei_top3": 0.6408,
+    "top3_cover": 0.521,
+    "roi_honmei": 80.0,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -419,54 +419,54 @@
     "honmei_top3": 0.5808,
     "top3_cover": 0.4893,
     "roi_honmei": 79.4,
-    "ev_bets": 15492,
+    "ev_bets": 15491,
     "roi_ev": 71.8,
     "roi_ev_ci95": [
-     62.0,
-     81.7
+     62.4,
+     82.9
     ],
-    "max_drawdown_units": 4568.1
+    "max_drawdown_units": 4567.1
    },
    "p_gbm": {
     "races": 3445,
-    "logloss": 2.065,
-    "brier": 0.8244,
-    "honmei_win": 0.3028,
-    "honmei_top3": 0.6081,
-    "top3_cover": 0.4942,
-    "roi_honmei": 82.0,
-    "ev_bets": 14104,
-    "roi_ev": 73.1,
+    "logloss": 2.0662,
+    "brier": 0.8242,
+    "honmei_win": 0.3042,
+    "honmei_top3": 0.6035,
+    "top3_cover": 0.4946,
+    "roi_honmei": 81.5,
+    "ev_bets": 14285,
+    "roi_ev": 68.1,
     "roi_ev_ci95": [
-     62.6,
-     83.2
+     58.5,
+     78.3
     ],
-    "max_drawdown_units": 4127.1
+    "max_drawdown_units": 4839.8
    },
    "p_ability": {
     "races": 3445,
-    "logloss": 2.0582,
-    "brier": 0.8211,
-    "honmei_win": 0.303,
-    "honmei_top3": 0.6061,
-    "top3_cover": 0.4957,
-    "roi_honmei": 80.0,
-    "ev_bets": 14713,
-    "roi_ev": 72.9,
+    "logloss": 2.0594,
+    "brier": 0.8212,
+    "honmei_win": 0.3033,
+    "honmei_top3": 0.6032,
+    "top3_cover": 0.4932,
+    "roi_honmei": 80.6,
+    "ev_bets": 14868,
+    "roi_ev": 71.2,
     "roi_ev_ci95": [
-     62.7,
-     82.2
+     62.5,
+     82.1
     ],
-    "max_drawdown_units": 4261.3
+    "max_drawdown_units": 4546.7
    },
    "p_stack": {
     "races": 3445,
-    "logloss": 1.8835,
+    "logloss": 1.8834,
     "brier": 0.7822,
-    "honmei_win": 0.3466,
-    "honmei_top3": 0.6647,
-    "top3_cover": 0.5372,
-    "roi_honmei": 80.3,
+    "honmei_win": 0.3463,
+    "honmei_top3": 0.6644,
+    "top3_cover": 0.537,
+    "roi_honmei": 80.2,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -501,54 +501,54 @@
     "honmei_top3": 0.5919,
     "top3_cover": 0.4788,
     "roi_honmei": 76.4,
-    "ev_bets": 15224,
+    "ev_bets": 15227,
     "roi_ev": 73.4,
     "roi_ev_ci95": [
-     63.2,
-     82.9
+     64.3,
+     83.5
     ],
-    "max_drawdown_units": 4281.1
+    "max_drawdown_units": 4284.1
    },
    "p_gbm": {
     "races": 3445,
-    "logloss": 2.0879,
-    "brier": 0.8291,
-    "honmei_win": 0.2853,
-    "honmei_top3": 0.6006,
-    "top3_cover": 0.4937,
+    "logloss": 2.0851,
+    "brier": 0.8283,
+    "honmei_win": 0.2848,
+    "honmei_top3": 0.6023,
+    "top3_cover": 0.4925,
     "roi_honmei": 78.3,
-    "ev_bets": 14171,
-    "roi_ev": 73.3,
+    "ev_bets": 14027,
+    "roi_ev": 74.8,
     "roi_ev_ci95": [
-     64.7,
-     82.1
+     66.6,
+     83.2
     ],
-    "max_drawdown_units": 3787.9
+    "max_drawdown_units": 3532.9
    },
    "p_ability": {
     "races": 3445,
-    "logloss": 2.0892,
-    "brier": 0.8295,
-    "honmei_win": 0.2824,
-    "honmei_top3": 0.598,
-    "top3_cover": 0.4924,
-    "roi_honmei": 76.3,
-    "ev_bets": 14688,
-    "roi_ev": 72.2,
+    "logloss": 2.0874,
+    "brier": 0.829,
+    "honmei_win": 0.283,
+    "honmei_top3": 0.6017,
+    "top3_cover": 0.4921,
+    "roi_honmei": 76.5,
+    "ev_bets": 14526,
+    "roi_ev": 74.9,
     "roi_ev_ci95": [
-     64.4,
-     81.8
+     66.2,
+     83.1
     ],
-    "max_drawdown_units": 4144.4
+    "max_drawdown_units": 3759.7
    },
    "p_stack": {
     "races": 3445,
     "logloss": 1.9238,
     "brier": 0.7928,
-    "honmei_win": 0.3324,
-    "honmei_top3": 0.6491,
-    "top3_cover": 0.5315,
-    "roi_honmei": 78.4,
+    "honmei_win": 0.3329,
+    "honmei_top3": 0.6499,
+    "top3_cover": 0.5318,
+    "roi_honmei": 78.6,
     "ev_bets": 0,
     "roi_ev": 0.0,
     "roi_ev_ci95": [
@@ -581,56 +581,56 @@
    "logloss": 2.1305,
    "brier": 0.839,
    "honmei_win": 0.2757,
-   "honmei_top3": 0.5715,
+   "honmei_top3": 0.5714,
    "top3_cover": 0.4773,
    "roi_honmei": 76.1,
-   "ev_bets": 90810,
+   "ev_bets": 90818,
    "roi_ev": 73.0,
    "roi_ev_ci95": [
-    69.3,
-    76.2
+    69.4,
+    77.1
    ],
-   "max_drawdown_units": 24698.7
+   "max_drawdown_units": 24677.6
   },
   "p_gbm": {
    "races": 20628,
-   "logloss": 2.1087,
-   "brier": 0.8342,
-   "honmei_win": 0.2782,
-   "honmei_top3": 0.5849,
-   "top3_cover": 0.483,
-   "roi_honmei": 76.7,
-   "ev_bets": 84109,
-   "roi_ev": 73.7,
+   "logloss": 2.1067,
+   "brier": 0.8336,
+   "honmei_win": 0.2793,
+   "honmei_top3": 0.5841,
+   "top3_cover": 0.4833,
+   "roi_honmei": 77.1,
+   "ev_bets": 84076,
+   "roi_ev": 73.3,
    "roi_ev_ci95": [
     69.9,
-    77.9
+    76.9
    ],
-   "max_drawdown_units": 22198.2
+   "max_drawdown_units": 22449.0
   },
   "p_ability": {
    "races": 20628,
-   "logloss": 2.1035,
-   "brier": 0.8326,
-   "honmei_win": 0.2811,
-   "honmei_top3": 0.584,
-   "top3_cover": 0.4848,
-   "roi_honmei": 76.1,
-   "ev_bets": 87396,
-   "roi_ev": 72.6,
+   "logloss": 2.1025,
+   "brier": 0.8323,
+   "honmei_win": 0.2815,
+   "honmei_top3": 0.5843,
+   "top3_cover": 0.4852,
+   "roi_honmei": 76.4,
+   "ev_bets": 87259,
+   "roi_ev": 73.5,
    "roi_ev_ci95": [
-    69.2,
-    76.7
+    70.3,
+    77.4
    ],
-   "max_drawdown_units": 23981.5
+   "max_drawdown_units": 23249.3
   },
   "p_stack": {
    "races": 20628,
    "logloss": 1.9286,
    "brier": 0.7941,
-   "honmei_win": 0.3333,
-   "honmei_top3": 0.6455,
-   "top3_cover": 0.5273,
+   "honmei_win": 0.3332,
+   "honmei_top3": 0.6456,
+   "top3_cover": 0.5274,
    "roi_honmei": 79.6,
    "ev_bets": 0,
    "roi_ev": 0.0,
@@ -643,28 +643,28 @@
  },
  "mix_weights": {
   "2020": [
-   -0.015,
-   1.438
+   -0.01,
+   1.433
   ],
   "2021": [
-   -0.035,
-   1.438
+   -0.031,
+   1.435
   ],
   "2022": [
-   -0.06,
-   1.471
+   -0.053,
+   1.464
   ],
   "2023": [
-   -0.07,
-   1.506
+   -0.063,
+   1.499
   ],
   "2024": [
-   -0.064,
-   1.511
+   -0.058,
+   1.505
   ],
   "2025": [
-   -0.061,
-   1.523
+   -0.057,
+   1.519
   ]
  },
  "calibration": {
@@ -727,113 +727,113 @@
   "p_ability": [
    {
     "bin": "(0.0, 0.02]",
-    "n": 75152,
+    "n": 75275,
     "pred": 0.0103,
-    "actual": 0.0083
+    "actual": 0.0084
    },
    {
     "bin": "(0.02, 0.05]",
-    "n": 79398,
+    "n": 79176,
     "pred": 0.0336,
-    "actual": 0.0317
+    "actual": 0.0315
    },
    {
     "bin": "(0.05, 0.1]",
-    "n": 63644,
+    "n": 63654,
     "pred": 0.0714,
-    "actual": 0.0737
+    "actual": 0.0734
    },
    {
     "bin": "(0.1, 0.15]",
-    "n": 28453,
+    "n": 28618,
     "pred": 0.122,
-    "actual": 0.1284
+    "actual": 0.1291
    },
    {
     "bin": "(0.15, 0.2]",
-    "n": 15257,
-    "pred": 0.1725,
+    "n": 15103,
+    "pred": 0.1724,
     "actual": 0.1776
    },
    {
     "bin": "(0.2, 0.3]",
-    "n": 13433,
-    "pred": 0.2415,
-    "actual": 0.2463
+    "n": 13520,
+    "pred": 0.2412,
+    "actual": 0.2464
    },
    {
     "bin": "(0.3, 0.4]",
-    "n": 5102,
-    "pred": 0.3424,
-    "actual": 0.3303
+    "n": 5107,
+    "pred": 0.3426,
+    "actual": 0.3274
    },
    {
     "bin": "(0.4, 0.6]",
-    "n": 2802,
+    "n": 2791,
     "pred": 0.4704,
-    "actual": 0.4411
+    "actual": 0.445
    },
    {
     "bin": "(0.6, 1.0]",
-    "n": 346,
-    "pred": 0.6672,
-    "actual": 0.578
+    "n": 343,
+    "pred": 0.6688,
+    "actual": 0.586
    }
   ],
   "p_stack": [
    {
     "bin": "(0.0, 0.02]",
-    "n": 113613,
+    "n": 113583,
     "pred": 0.0083,
-    "actual": 0.0076
+    "actual": 0.0075
    },
    {
     "bin": "(0.02, 0.05]",
-    "n": 57849,
+    "n": 57903,
     "pred": 0.033,
     "actual": 0.0345
    },
    {
     "bin": "(0.05, 0.1]",
-    "n": 42209,
+    "n": 42208,
     "pred": 0.0717,
-    "actual": 0.0724
+    "actual": 0.0727
    },
    {
     "bin": "(0.1, 0.15]",
-    "n": 25558,
+    "n": 25538,
     "pred": 0.1229,
-    "actual": 0.1202
+    "actual": 0.1201
    },
    {
     "bin": "(0.15, 0.2]",
-    "n": 15861,
+    "n": 15885,
     "pred": 0.1732,
-    "actual": 0.1696
+    "actual": 0.1695
    },
    {
     "bin": "(0.2, 0.3]",
-    "n": 16519,
-    "pred": 0.2422,
-    "actual": 0.2493
+    "n": 16493,
+    "pred": 0.2423,
+    "actual": 0.2494
    },
    {
     "bin": "(0.3, 0.4]",
-    "n": 6689,
+    "n": 6686,
     "pred": 0.3434,
-    "actual": 0.3407
+    "actual": 0.3409
    },
    {
     "bin": "(0.4, 0.6]",
-    "n": 4873,
+    "n": 4870,
     "pred": 0.47,
     "actual": 0.4628
    },
    {
     "bin": "(0.6, 1.0]",
-    "n": 416,
-    "pred": 0.654,
-    "actual": 0.7163
+    "n": 421,
+    "pred": 0.6536,
+    "actual": 0.715
    }
   ]
  },
